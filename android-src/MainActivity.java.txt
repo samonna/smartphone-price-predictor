@@ -1,0 +1,129 @@
+package com.sayed.smartphonepredictor;
+
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.*;
+import androidx.appcompat.app.AppCompatActivity;
+import com.google.firebase.database.*;
+
+public class MainActivity extends AppCompatActivity {
+
+    private EditText etPrice, etDisplay, etMemory, etResolution;
+    private RadioGroup rgCondition;
+    private Button btnSave, btnView;
+    private TextView tvStatus;
+    private DatabaseReference dbRef;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        dbRef = FirebaseDatabase
+                .getInstance("https://YOUR-PROJECT-default-rtdb.firebaseio.com")
+                .getReference("smartphones");
+
+        testFirebaseConnection();
+
+        etPrice      = findViewById(R.id.etPrice);
+        etDisplay    = findViewById(R.id.etDisplay);
+        etMemory     = findViewById(R.id.etMemory);
+        etResolution = findViewById(R.id.etResolution);
+        rgCondition  = findViewById(R.id.rgCondition);
+        btnSave      = findViewById(R.id.btnSave);
+        btnView      = findViewById(R.id.btnView);
+        tvStatus     = findViewById(R.id.tvStatus);
+
+        btnSave.setOnClickListener(v -> saveData());
+        btnView.setOnClickListener(v -> startActivity(new Intent(this, ViewDataActivity.class)));
+    }
+
+    private void saveData() {
+        String priceStr   = etPrice.getText().toString().trim();
+        String displayStr = etDisplay.getText().toString().trim();
+        String memStr     = etMemory.getText().toString().trim();
+        String resStr     = etResolution.getText().toString().trim();
+
+        if (TextUtils.isEmpty(priceStr) || TextUtils.isEmpty(displayStr)
+                || TextUtils.isEmpty(memStr) || TextUtils.isEmpty(resStr)) {
+            tvStatus.setText("Please fill in all numeric fields.");
+            tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            return;
+        }
+
+        int selectedId = rgCondition.getCheckedRadioButtonId();
+        if (selectedId == -1) {
+            tvStatus.setText("Please select a condition.");
+            tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            return;
+        }
+
+        double price       = Double.parseDouble(priceStr);
+        double displaySize = Double.parseDouble(displayStr);
+        double memory      = Double.parseDouble(memStr);
+        double resolution  = Double.parseDouble(resStr);
+        String condition   = ((RadioButton) findViewById(selectedId)).getText().toString();
+
+        Smartphone phone = new Smartphone(price, displaySize, memory, resolution, condition);
+
+        // Push generates a unique key under /smartphones/
+        dbRef.push().setValue(phone)
+            .addOnSuccessListener(aVoid -> {
+                tvStatus.setText("Saved successfully!");
+                tvStatus.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+                clearForm();
+            })
+            .addOnFailureListener(e -> {
+                tvStatus.setText("Error: " + e.getMessage());
+                tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            });
+    }
+
+    private void clearForm() {
+        etPrice.setText("");
+        etDisplay.setText("");
+        etMemory.setText("");
+        etResolution.setText("");
+        rgCondition.clearCheck();
+    }
+
+    private void testFirebaseConnection() {
+        FirebaseDatabase database = FirebaseDatabase.getInstance("https://YOUR-PROJECT-default-rtdb.firebaseio.com");
+
+        database.getReference(".info/connected").addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(DataSnapshot snapshot) {
+                Boolean connected = snapshot.getValue(Boolean.class);
+
+                if (Boolean.TRUE.equals(connected)) {
+                    tvStatus.setText("Firebase connected. Testing write...");
+                    tvStatus.setTextColor(getResources().getColor(android.R.color.holo_blue_dark));
+
+                    database.getReference("connectionTest").setValue("Android connected")
+                            .addOnSuccessListener(aVoid -> {
+                                tvStatus.setText("Firebase connected and write works!");
+                                tvStatus.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+                            })
+                            .addOnFailureListener(e -> {
+                                tvStatus.setText("Connected, but write failed: " + e.getMessage());
+                                tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+                            });
+
+                } else {
+                    tvStatus.setText("Firebase not connected. Check emulator internet.");
+                    tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+                }
+            }
+
+            @Override
+            public void onCancelled(DatabaseError error) {
+                tvStatus.setText("Connection check failed: " + error.getMessage());
+                tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            }
+        });
+    }
+
+}

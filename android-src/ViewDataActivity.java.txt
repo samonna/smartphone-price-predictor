@@ -1,0 +1,83 @@
+package com.sayed.smartphonepredictor;
+
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.google.firebase.database.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ViewDataActivity extends AppCompatActivity {
+
+    private RecyclerView recyclerView;
+    private SmartphoneAdapter adapter;
+    private List<Smartphone> phoneList;
+    private ProgressBar progressBar;
+    private TextView tvEmpty;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_view_data);
+
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("Saved Records");
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
+        recyclerView = findViewById(R.id.recyclerView);
+        progressBar  = findViewById(R.id.progressBar);
+        tvEmpty      = findViewById(R.id.tvEmpty);
+
+        phoneList = new ArrayList<>();
+        adapter   = new SmartphoneAdapter(phoneList);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setAdapter(adapter);
+
+        loadData();
+    }
+
+    private void loadData() {
+        progressBar.setVisibility(View.VISIBLE);
+        tvEmpty.setVisibility(View.GONE);
+        DatabaseReference ref = FirebaseDatabase
+                .getInstance("https://YOUR-PROJECT-default-rtdb.firebaseio.com")
+                .getReference("smartphones");
+
+        ref.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                phoneList.clear();
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    Smartphone phone = child.getValue(Smartphone.class);
+                    if (phone != null) {
+                        phone.setId(child.getKey());
+                        phoneList.add(phone);
+                    }
+                }
+                progressBar.setVisibility(View.GONE);
+                if (phoneList.isEmpty()) {
+                    tvEmpty.setVisibility(View.VISIBLE);
+                } else {
+                    adapter.notifyDataSetChanged();
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                progressBar.setVisibility(View.GONE);
+                tvEmpty.setText("Error loading data: " + error.getMessage());
+                tvEmpty.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() { finish(); return true; }
+}

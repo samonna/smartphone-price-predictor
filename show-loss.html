@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Show Loss – Exercise II</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#f0f4f8; }
+    .navbar-custom { background:#1a2636; }
+    #lossPlot { min-height:320px; }
+    .src-pre { background:#1e1e1e; color:#d4d4d4; font-size:12px; padding:16px; border-radius:6px; max-height:560px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+    .loss-box { background:linear-gradient(135deg,#6c3483,#2980b9); color:#fff; border-radius:12px; padding:20px 28px; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-custom navbar-dark">
+  <div class="container-lg">
+    <a class="navbar-brand fw-bold" href="index.html">&#8592; Data Mining System</a>
+    <span class="text-light small">Show Loss</span>
+  </div>
+</nav>
+
+<div class="container-lg py-4">
+  <h4 class="mb-1">Training Loss</h4>
+  <p class="text-muted small mb-3">Enter an epoch value, train the TensorFlow.js model, and display the loss after training.</p>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Epochs</label>
+          <input type="number" id="epochInput" class="form-control" value="100" min="1" max="5000">
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label fw-semibold">Feature</label>
+          <select id="featureSelect" class="form-select">
+            <option value="displaySize">Display Size (inches)</option>
+            <option value="memory">Memory (GB)</option>
+            <option value="resolution">Resolution (px)</option>
+          </select>
+        </div>
+        <div class="col-sm-5 d-flex gap-2">
+          <button class="btn btn-warning text-dark w-100" onclick="run()">Train &amp; Show Loss</button>
+          <button class="btn btn-secondary" onclick="displaySource()" title="Display Source">&#128196;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="alertBox" class="alert alert-warning d-none"></div>
+
+  <!-- Live training status -->
+  <div id="spinner" class="d-none">
+    <div class="card mb-3">
+      <div class="card-body text-center py-3">
+        <div class="spinner-border text-warning mb-2"></div>
+        <div class="small text-muted" id="spinnerMsg">Loading data…</div>
+        <div class="progress mt-3" style="height:8px">
+          <div id="progressBar" class="progress-bar bg-warning" role="progressbar" style="width:0%"></div>
+        </div>
+        <div class="small text-muted mt-1">
+          Epoch <span id="epochCounter">0</span> / <span id="epochTotal">0</span>
+          &nbsp;|&nbsp; Current Loss: <span id="liveLoss">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live loss chart (tfvis renders here during training) -->
+  <div class="card mb-3" id="lossCard" style="display:none!important">
+    <div class="card-body">
+      <h6 class="mb-2">Loss vs. Epoch</h6>
+      <div id="lossPlot"></div>
+    </div>
+  </div>
+
+  <!-- Final loss result (shown after training completes) -->
+  <div id="finalLossCard" class="mb-3 d-none">
+    <div class="loss-box">
+      <div class="small mb-1 opacity-75">
+        Final Loss (MSE) after <span id="finalEpochs">0</span> epochs
+      </div>
+      <h2 class="mb-0 fw-bold" id="finalLoss">—</h2>
+    </div>
+  </div>
+</div>
+
+<!-- Source Modal -->
+<div class="modal fade" id="srcModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title">Source: show-loss.html</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <pre id="srcContent" class="src-pre m-0"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-vis@1.5.1/dist/tfjs-vis.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+if (sessionStorage.getItem('auth') !== '1') window.location.href = 'index.html';
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function showAlert(msg) { const e=document.getElementById('alertBox'); e.textContent=msg; e.classList.remove('d-none'); }
+function hideAlert()    { document.getElementById('alertBox').classList.add('d-none'); }
+
+function fetchData() {
+  return db.ref('smartphones').once('value')
+    .then(snap => {
+      const data = snap.val() || {};
+      const rows = Object.keys(data).map(key => ({ id: key, ...data[key] }));
+      if (rows.length > 0) return rows;
+      return fetch(firebaseConfig.databaseURL.replace(/\/$/, '') + '/smartphones.json')
+        .then(r => r.json())
+        .then(json => {
+          const fallback = json || {};
+          return Object.keys(fallback).map(key => ({ id: key, ...fallback[key] }));
+        });
+    });
+}
+
+async function run() {
+  hideAlert();
+
+  // Reset UI
+  document.getElementById('finalLossCard').classList.add('d-none');
+  document.getElementById('lossCard').style.setProperty('display','none','important');
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('epochCounter').textContent = '0';
+  document.getElementById('liveLoss').textContent = '—';
+
+  const epochs  = parseInt(document.getElementById('epochInput').value) || 100;
+  const feature = document.getElementById('featureSelect').value;
+
+  // Show spinner
+  const spinner = document.getElementById('spinner');
+  spinner.classList.remove('d-none');
+  document.getElementById('spinnerMsg').textContent = 'Loading data from Firebase…';
+  document.getElementById('epochTotal').textContent = epochs;
+
+  let rows;
+  try { rows = await fetchData(); }
+  catch(e) { spinner.classList.add('d-none'); showAlert('Firebase error: ' + e.message); return; }
+
+  if (rows.length < 2) {
+    spinner.classList.add('d-none');
+    showAlert('Need at least 2 valid records in the database. Found ' + rows.length + '. Click Check Database and confirm /smartphones has at least two records.');
+    return;
+  }
+
+  const prices = rows.map(r => +r.price);
+  const yVals  = rows.map(r => +r[feature]);
+
+  // Tensor-based normalization (professor's approach from car.html example)
+  const inputTensor = tf.tensor2d(prices, [prices.length, 1]);
+  const labelTensor = tf.tensor2d(yVals,  [yVals.length,  1]);
+  const inputMin = inputTensor.min();
+  const inputMax = inputTensor.max();
+  const labelMin = labelTensor.min();
+  const labelMax = labelTensor.max();
+  const nmInputs = inputTensor.sub(inputMin).div(inputMax.sub(inputMin));
+  const nmLabels = labelTensor.sub(labelMin).div(labelMax.sub(labelMin));
+
+  // 2-layer sequential model (professor's approach from car.html example)
+  const model = tf.sequential();
+  model.add(tf.layers.dense({ inputShape: [1], units: 1, useBias: true }));
+  model.add(tf.layers.dense({ units: 1, useBias: true }));
+  model.compile({ loss: 'meanSquaredError', optimizer: 'sgd' });
+
+  document.getElementById('spinnerMsg').textContent = 'Training TensorFlow model…';
+
+  // Show loss chart card before training starts
+  document.getElementById('lossCard').style.removeProperty('display');
+  const lossSurface = document.getElementById('lossPlot');
+  const lossHistory = { values: [[]], series: ['loss'] };
+
+  const batchSize = Math.min(25, prices.length);
+  const result = await model.fit(nmInputs, nmLabels, {
+    batchSize,
+    epochs,
+    shuffle: true,
+    callbacks: {
+      onEpochEnd: (epoch, logs) => {
+        const loss = logs.loss;
+
+        // Update live status
+        document.getElementById('epochCounter').textContent = epoch + 1;
+        document.getElementById('liveLoss').textContent = loss.toFixed(6);
+        document.getElementById('progressBar').style.width =
+          (((epoch + 1) / epochs) * 100) + '%';
+
+        // Update tfvis loss chart live (professor's approach)
+        lossHistory.values[0].push({ x: epoch + 1, y: loss });
+        tfvis.render.linechart(lossSurface, lossHistory, {
+          xLabel: 'Epoch',
+          yLabel: 'Loss (MSE)',
+          height: 320
+        });
+      }
+    }
+  });
+
+  spinner.classList.add('d-none');
+
+  // Show final loss prominently
+  const finalLoss = result.history.loss[result.history.loss.length - 1];
+  document.getElementById('finalLoss').textContent = finalLoss.toFixed(8);
+  document.getElementById('finalEpochs').textContent = epochs;
+  document.getElementById('finalLossCard').classList.remove('d-none');
+
+  // Cleanup tensors
+  tf.dispose([inputTensor, labelTensor, inputMin, inputMax, labelMin, labelMax,
+              nmInputs, nmLabels]);
+}
+
+function displaySource() {
+  Promise.all([
+    fetch(window.location.pathname).then(r => r.text()),
+    fetch('firebase-config.js').then(r => r.text())
+  ]).then(([pageSrc, configSrc]) => {
+    document.getElementById('srcContent').textContent =
+      '===== show-loss.html =====\n' + pageSrc +
+      '\n\n===== firebase-config.js =====\n' + configSrc;
+    new bootstrap.Modal(document.getElementById('srcModal')).show();
+  });
+}
+</script>
+</body>
+</html>

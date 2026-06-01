@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All Predictions – Exercise II</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#f0f4f8; }
+    .navbar-custom { background:#1a2636; }
+    #scatterPlot { min-height:380px; }
+    .src-pre { background:#1e1e1e; color:#d4d4d4; font-size:12px; padding:16px; border-radius:6px; max-height:560px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-custom navbar-dark">
+  <div class="container-lg">
+    <a class="navbar-brand fw-bold" href="index.html">&#8592; Data Mining System</a>
+    <span class="text-light small">All Predictions</span>
+  </div>
+</nav>
+
+<div class="container-lg py-4">
+  <h4 class="mb-1">All Data &amp; Predictions</h4>
+  <p class="text-muted small mb-3">Trains a TensorFlow.js model on all Firebase records and displays the regression predictions.</p>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-sm-5">
+          <label class="form-label fw-semibold">Y-Axis Feature</label>
+          <select id="featureSelect" class="form-select">
+            <option value="displaySize">Display Size (inches)</option>
+            <option value="memory">Memory (GB)</option>
+            <option value="resolution">Resolution (px)</option>
+          </select>
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Epochs</label>
+          <input type="number" id="epochInput" class="form-control" value="200" min="10" max="2000">
+        </div>
+        <div class="col-sm-4 d-flex gap-2">
+          <button class="btn btn-success w-100" onclick="run()">Train &amp; Plot</button>
+          <button class="btn btn-secondary" onclick="displaySource()" title="Display Source">&#128196;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="alertBox" class="alert alert-warning d-none"></div>
+  <div id="spinner" class="text-center py-3 d-none">
+    <div class="spinner-border text-success"></div>
+    <p class="mt-2 small text-muted" id="spinnerMsg">Loading…</p>
+  </div>
+
+  <!-- Scatter plot (tfvis renders here) -->
+  <div class="card mb-3" id="scatterCard" style="display:none!important">
+    <div class="card-body">
+      <h6 class="mb-1">Original Data &amp; Predicted Regression Line</h6>
+      <p class="text-muted small mb-2">Blue = Original data &nbsp;|&nbsp; Red = Predicted (regression line)</p>
+      <div id="scatterPlot"></div>
+    </div>
+  </div>
+
+  <!-- Training summary -->
+  <div id="statsBox" class="card d-none mb-3">
+    <div class="card-body">
+      <h6>Training Summary</h6>
+      <div class="row g-2" id="statsContent"></div>
+    </div>
+  </div>
+
+  <!-- All data + predictions table -->
+  <div id="tableCard" class="card mt-3 d-none">
+    <div class="card-body">
+      <h6>All Input Data and Predictions</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle mb-0">
+          <thead>
+            <tr>
+              <th>#</th><th>Price ($)</th><th>Display Size</th>
+              <th>Memory</th><th>Resolution</th><th>Condition</th>
+              <th id="predHeader">Predicted</th>
+            </tr>
+          </thead>
+          <tbody id="predictionRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Source Modal -->
+<div class="modal fade" id="srcModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title">Source: all-predictions.html</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <pre id="srcContent" class="src-pre m-0"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-vis@1.5.1/dist/tfjs-vis.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+if (sessionStorage.getItem('auth') !== '1') window.location.href = 'index.html';
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const FEATURE_LABELS = {
+  displaySize: 'Display Size (inches)',
+  memory:      'Memory (GB)',
+  resolution:  'Resolution (px)'
+};
+
+function showAlert(msg) { const e=document.getElementById('alertBox'); e.textContent=msg; e.classList.remove('d-none'); }
+function hideAlert()    { document.getElementById('alertBox').classList.add('d-none'); }
+function setSpinner(on, msg) {
+  document.getElementById('spinner').classList.toggle('d-none', !on);
+  if (msg) document.getElementById('spinnerMsg').textContent = msg;
+}
+
+function fetchData() {
+  return db.ref('smartphones').once('value')
+    .then(snap => {
+      const data = snap.val() || {};
+      const rows = Object.keys(data).map(key => ({ id: key, ...data[key] }));
+      if (rows.length > 0) return rows;
+      return fetch(firebaseConfig.databaseURL.replace(/\/$/, '') + '/smartphones.json')
+        .then(r => r.json())
+        .then(json => {
+          const fallback = json || {};
+          return Object.keys(fallback).map(key => ({ id: key, ...fallback[key] }));
+        });
+    });
+}
+
+async function run() {
+  hideAlert();
+  const feature = document.getElementById('featureSelect').value;
+  const epochs  = parseInt(document.getElementById('epochInput').value) || 200;
+
+  setSpinner(true, 'Loading data from Firebase…');
+  let rows;
+  try { rows = await fetchData(); }
+  catch(e) { setSpinner(false); showAlert('Firebase error: ' + e.message); return; }
+
+  if (rows.length < 2) {
+    setSpinner(false);
+    showAlert('Need at least 2 valid records in the database. Found ' + rows.length + '. Click Check Database and confirm /smartphones has at least two records.');
+    return;
+  }
+
+  const prices = rows.map(r => +r.price);
+  const yVals  = rows.map(r => +r[feature]);
+  const yLabel = FEATURE_LABELS[feature];
+
+  // Tensor-based normalization (professor's approach from car.html example)
+  const inputTensor = tf.tensor2d(prices, [prices.length, 1]);
+  const labelTensor = tf.tensor2d(yVals,  [yVals.length,  1]);
+  const inputMin = inputTensor.min();
+  const inputMax = inputTensor.max();
+  const labelMin = labelTensor.min();
+  const labelMax = labelTensor.max();
+  const nmInputs = inputTensor.sub(inputMin).div(inputMax.sub(inputMin));
+  const nmLabels = labelTensor.sub(labelMin).div(labelMax.sub(labelMin));
+
+  // 2-layer sequential model (professor's approach from car.html example)
+  const model = tf.sequential();
+  model.add(tf.layers.dense({ inputShape: [1], units: 1, useBias: true }));
+  model.add(tf.layers.dense({ units: 1, useBias: true }));
+  model.compile({ loss: 'meanSquaredError', optimizer: 'sgd' });
+
+  setSpinner(true, 'Training TensorFlow model (' + epochs + ' epochs)…');
+
+  const batchSize = Math.min(25, prices.length);
+  const result = await model.fit(nmInputs, nmLabels, {
+    batchSize,
+    epochs,
+    shuffle: true
+  });
+
+  setSpinner(true, 'Generating predictions…');
+
+  // Un-normalize prediction line (professor's approach)
+  const unX = tf.linspace(0, 1, 100);
+  const unY = model.predict(unX.reshape([100, 1]));
+  const unNormX = unX.mul(inputMax.sub(inputMin)).add(inputMin);
+  const unNormY = unY.mul(labelMax.sub(labelMin)).add(labelMin);
+  const predPrices   = Array.from(unNormX.dataSync());
+  const predFeatures = Array.from(unNormY.dataSync());
+
+  // Cache scalar values for per-row prediction
+  const iMin = inputMin.dataSync()[0];
+  const iRange = Math.max(inputMax.sub(inputMin).dataSync()[0], 1e-7);
+  const lMin  = labelMin.dataSync()[0];
+  const lRange = Math.max(labelMax.sub(labelMin).dataSync()[0], 1e-7);
+
+  const rowPredictions = prices.map(p => {
+    const np = (p - iMin) / iRange;
+    const t  = tf.tensor2d([[np]]);
+    const ny = model.predict(t).dataSync()[0];
+    t.dispose();
+    return ny * lRange + lMin;
+  });
+
+  setSpinner(false);
+
+  // Scatter plot using tfvis (professor's approach)
+  const originalValues  = prices.map((p, i) => ({ x: p, y: yVals[i] }));
+  const predictedValues = predPrices.map((x, i) => ({ x, y: predFeatures[i] }));
+
+  document.getElementById('scatterCard').style.removeProperty('display');
+  tfvis.render.scatterplot(
+    document.getElementById('scatterPlot'),
+    { values: [originalValues, predictedValues], series: ['Original', 'Predicted'] },
+    { xLabel: 'Price ($)', yLabel, height: 420 }
+  );
+
+  // Training summary
+  const finalLoss = result.history.loss[result.history.loss.length - 1];
+  document.getElementById('statsBox').classList.remove('d-none');
+  document.getElementById('statsContent').innerHTML =
+    stat('Records', rows.length) +
+    stat('Epochs', epochs) +
+    stat('Final Loss (MSE)', finalLoss.toFixed(6)) +
+    stat('Price Range', '$' + Math.min(...prices).toFixed(0) + ' – $' + Math.max(...prices).toFixed(0));
+
+  // Data table
+  drawPredictionTable(rows, rowPredictions, yLabel);
+
+  // Cleanup tensors
+  tf.dispose([inputTensor, labelTensor, inputMin, inputMax, labelMin, labelMax,
+              nmInputs, nmLabels, unX, unY, unNormX, unNormY]);
+}
+
+function stat(label, val) {
+  return '<div class="col-sm-3"><div class="border rounded p-2 text-center">' +
+    '<div class="small text-muted">' + label + '</div><strong>' + val + '</strong></div></div>';
+}
+
+function drawPredictionTable(rows, predictions, yLabel) {
+  document.getElementById('predHeader').textContent = 'Predicted ' + yLabel;
+  document.getElementById('predictionRows').innerHTML = rows.map((r, i) => (
+    '<tr>' +
+      '<td>' + (i+1) + '</td>' +
+      '<td>' + (+r.price).toFixed(2) + '</td>' +
+      '<td>' + (+r.displaySize).toFixed(2) + ' in</td>' +
+      '<td>' + (+r.memory).toFixed(2) + ' GB</td>' +
+      '<td>' + (+r.resolution).toFixed(0) + ' px</td>' +
+      '<td>' + escapeHtml(r.condition||'') + '</td>' +
+      '<td><strong>' + predictions[i].toFixed(4) + '</strong></td>' +
+    '</tr>'
+  )).join('');
+  document.getElementById('tableCard').classList.remove('d-none');
+}
+
+function escapeHtml(v) {
+  return String(v).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function displaySource() {
+  Promise.all([
+    fetch(window.location.pathname).then(r => r.text()),
+    fetch('firebase-config.js').then(r => r.text())
+  ]).then(([pageSrc, configSrc]) => {
+    document.getElementById('srcContent').textContent =
+      '===== all-predictions.html =====\n' + pageSrc +
+      '\n\n===== firebase-config.js =====\n' + configSrc;
+    new bootstrap.Modal(document.getElementById('srcModal')).show();
+  });
+}
+</script>
+</body>
+</html>

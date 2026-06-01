@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smartphone Price Predictor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#f0f4f8; }
+    .navbar-custom { background:#1a2636; }
+    .hero { background:linear-gradient(135deg,#1a2636,#2980b9); color:#fff; padding:50px 0 40px; }
+    .feature-card { transition:transform .2s,box-shadow .2s; cursor:pointer; }
+    .feature-card:hover { transform:translateY(-4px); box-shadow:0 8px 20px rgba(0,0,0,.15); }
+    .login-wrap { min-height:100vh; background:linear-gradient(135deg,#1a2636,#2980b9); display:flex; align-items:center; justify-content:center; }
+    .src-pre { background:#1e1e1e; color:#d4d4d4; font-size:12px; padding:16px; border-radius:6px; max-height:560px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+  </style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginWrap" class="login-wrap">
+  <div class="card shadow-lg" style="width:360px">
+    <div class="card-body p-5">
+      <h5 class="text-center mb-1">Smartphone Price Predictor</h5>
+      <p class="text-center text-muted small mb-4">Firebase + TensorFlow.js</p>
+      <label class="form-label fw-semibold">Password</label>
+      <input type="password" id="pwdInput" class="form-control form-control-lg mb-3" placeholder="Enter password" autofocus>
+      <button class="btn btn-primary w-100 btn-lg" onclick="checkPwd()">Login</button>
+      <div id="pwdErr" class="text-danger small text-center mt-2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div id="mainWrap" style="display:none">
+  <nav class="navbar navbar-custom navbar-dark">
+    <div class="container-lg">
+      <span class="navbar-brand fw-bold">Smartphone Price Predictor</span>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <div class="container-lg text-center">
+      <h1 class="fw-bold">Firebase-Based Mobile Data Mining</h1>
+      <p class="lead mb-0">Android &bull; Firebase &bull; TensorFlow.js</p>
+    </div>
+  </div>
+
+  <div class="container-lg py-4">
+
+    <!-- System Reset -->
+    <div class="card border-danger mb-4">
+      <div class="card-header bg-danger text-white fw-semibold">System Reset</div>
+      <div class="card-body">
+        <p class="mb-2">Clears <strong>all</strong> smartphone records from the Firebase database.</p>
+        <button class="btn btn-danger" onclick="clearSystem()">Clear System</button>
+        <div id="clearMsg" class="mt-2 small"></div>
+      </div>
+    </div>
+
+    <!-- Web Features -->
+    <h5 class="mb-3">Web Features</h5>
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6">
+        <div class="card feature-card h-100" onclick="go('check-db.html')">
+          <div class="card-body">
+            <h6 class="card-title text-primary">Check Database</h6>
+            <p class="card-text text-muted small">View all saved smartphone records in Firebase (JSON format)</p>
+            <a href="check-db.html" class="btn btn-outline-primary btn-sm" onclick="event.stopPropagation()">Open &rarr;</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="card feature-card h-100" onclick="go('all-predictions.html')">
+          <div class="card-body">
+            <h6 class="card-title text-success">All Predictions</h6>
+            <p class="card-text text-muted small">Display all data points &amp; TensorFlow regression predictions on a chart</p>
+            <a href="all-predictions.html" class="btn btn-outline-success btn-sm" onclick="event.stopPropagation()">Open &rarr;</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="card feature-card h-100" onclick="go('single-prediction.html')">
+          <div class="card-body">
+            <h6 class="card-title text-info">Single Prediction</h6>
+            <p class="card-text text-muted small">Enter a price and get a predicted feature value with chart</p>
+            <a href="single-prediction.html" class="btn btn-outline-info btn-sm" onclick="event.stopPropagation()">Open &rarr;</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="card feature-card h-100" onclick="go('show-loss.html')">
+          <div class="card-body">
+            <h6 class="card-title text-warning">Show Loss</h6>
+            <p class="card-text text-muted small">Enter epoch count and display training loss curve</p>
+            <a href="show-loss.html" class="btn btn-outline-warning btn-sm" onclick="event.stopPropagation()">Open &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Android App Info -->
+    <div class="card mb-4">
+      <div class="card-header fw-semibold">Android App (Data Input)</div>
+      <div class="card-body">
+        <p class="mb-2">Use the Android app to enter smartphone data into Firebase. Fields: Price ($), Display Size (inches), Memory (GB), Resolution (px), Condition.</p>
+        <p class="mb-1 small fw-semibold text-muted">Java Source</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('MainActivity.java')">MainActivity.java</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('ViewDataActivity.java')">ViewDataActivity.java</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('SmartphoneAdapter.java')">SmartphoneAdapter.java</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('Smartphone.java')">Smartphone.java</button>
+        </div>
+        <p class="mb-1 small fw-semibold text-muted">Layouts &amp; Config</p>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('AndroidManifest.xml')">AndroidManifest.xml</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('activity_main.xml')">activity_main.xml</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('activity_view_data.xml')">activity_view_data.xml</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('item_smartphone.xml')">item_smartphone.xml</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('input_bg.xml')">input_bg.xml</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showSrc('build.gradle')">build.gradle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Display Source -->
+    <button class="btn btn-secondary mb-5" onclick="displaySource()">Display Source</button>
+
+  </div><!-- /container -->
+</div><!-- /mainWrap -->
+
+<!-- Source Modal -->
+<div class="modal fade" id="srcModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title" id="srcTitle">Source Code</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <pre id="srcContent" class="src-pre m-0"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// Auth check
+if (sessionStorage.getItem('auth') === '1') show();
+
+document.getElementById('pwdInput').addEventListener('keypress', e => { if (e.key==='Enter') checkPwd(); });
+
+function checkPwd() {
+  if (document.getElementById('pwdInput').value === SYSTEM_PASSWORD) {
+    sessionStorage.setItem('auth','1'); show();
+  } else {
+    document.getElementById('pwdErr').textContent = 'Incorrect password.';
+  }
+}
+
+function show() {
+  document.getElementById('loginWrap').style.display = 'none';
+  document.getElementById('mainWrap').style.display = 'block';
+}
+
+function go(url) { window.location.href = url; }
+
+function clearSystem() {
+  if (!confirm('Clear ALL data from the database? This cannot be undone.')) return;
+  const el = document.getElementById('clearMsg');
+  el.innerHTML = '<span class="text-warning">Clearing&hellip;</span>';
+  db.ref('smartphones').remove()
+    .then(() => { el.innerHTML = '<span class="text-success">&#10003; System cleared. All records deleted.</span>'; })
+    .catch(e => { el.innerHTML = '<span class="text-danger">Error: ' + e.message + '</span>'; });
+}
+
+function displaySource() {
+  Promise.all([
+    fetch(window.location.pathname).then(r => r.text()),
+    fetch('firebase-config.js').then(r => r.text())
+  ]).then(([pageSrc, configSrc]) => {
+      document.getElementById('srcTitle').textContent = 'Source: index.html';
+      document.getElementById('srcContent').textContent =
+        '===== index.html =====\n' + pageSrc +
+        '\n\n===== firebase-config.js =====\n' + configSrc;
+      new bootstrap.Modal(document.getElementById('srcModal')).show();
+    });
+}
+
+// Android source files loaded from android-src/ subfolder on the web server
+function showSrc(file) {
+  fetch('android-src/' + file + '.txt')
+    .then(r => { if (!r.ok) throw new Error('File not found'); return r.text(); })
+    .then(src => {
+      document.getElementById('srcTitle').textContent = 'Android Source: ' + file;
+      document.getElementById('srcContent').textContent = src;
+      new bootstrap.Modal(document.getElementById('srcModal')).show();
+    })
+    .catch(() => {
+      document.getElementById('srcTitle').textContent = 'Android Source: ' + file;
+      document.getElementById('srcContent').textContent = '(Upload the android-src/ folder to the web server to view Android source here.)';
+      new bootstrap.Modal(document.getElementById('srcModal')).show();
+    });
+}
+</script>
+</body>
+</html>

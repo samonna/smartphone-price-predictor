@@ -1,0 +1,6 @@
+﻿firebase-config.js
+*.log
+*.tmp
+*~
+.DS_Store
+Thumbs.db

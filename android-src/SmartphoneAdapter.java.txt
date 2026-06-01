@@ -1,0 +1,55 @@
+package com.sayed.smartphonepredictor;
+
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.List;
+
+public class SmartphoneAdapter extends RecyclerView.Adapter<SmartphoneAdapter.ViewHolder> {
+
+    private final List<Smartphone> items;
+
+    public SmartphoneAdapter(List<Smartphone> items) {
+        this.items = items;
+    }
+
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View v = LayoutInflater.from(parent.getContext())
+                               .inflate(R.layout.item_smartphone, parent, false);
+        return new ViewHolder(v);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder h, int pos) {
+        Smartphone s = items.get(pos);
+        h.tvIndex.setText("#" + (pos + 1));
+        h.tvPrice.setText("$" + s.getPrice());
+        h.tvDisplay.setText(s.getDisplaySize() + " inches");
+        h.tvMemory.setText(s.getMemory() + " GB");
+        h.tvResolution.setText((int) s.getResolution() + " px");
+        h.tvCondition.setText(s.getCondition());
+    }
+
+    @Override
+    public int getItemCount() { return items.size(); }
+
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        TextView tvIndex, tvPrice, tvDisplay, tvMemory, tvResolution, tvCondition;
+
+        ViewHolder(@NonNull View itemView) {
+            super(itemView);
+            tvIndex     = itemView.findViewById(R.id.tvIndex);
+            tvPrice     = itemView.findViewById(R.id.tvPrice);
+            tvDisplay   = itemView.findViewById(R.id.tvDisplay);
+            tvMemory    = itemView.findViewById(R.id.tvMemory);
+            tvResolution= itemView.findViewById(R.id.tvResolution);
+            tvCondition = itemView.findViewById(R.id.tvCondition);
+        }
+    }
+}

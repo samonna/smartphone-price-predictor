@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F0F4F8">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Header -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Smartphone Data Input"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#1A2636"
+            android:layout_marginBottom="4dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enter smartphone data and save to Firebase"
+            android:textSize="13sp"
+            android:textColor="#666666"
+            android:layout_marginBottom="20dp"/>
+
+        <!-- Price -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Price ($)" android:textStyle="bold" android:textColor="#333333" android:layout_marginBottom="4dp"/>
+        <EditText
+            android:id="@+id/etPrice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. 499.99"
+            android:inputType="numberDecimal"
+            android:background="@drawable/input_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="14dp"/>
+
+        <!-- Display Size -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Display Size (inches)" android:textStyle="bold" android:textColor="#333333" android:layout_marginBottom="4dp"/>
+        <EditText
+            android:id="@+id/etDisplay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. 6.5"
+            android:inputType="numberDecimal"
+            android:background="@drawable/input_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="14dp"/>
+
+        <!-- Memory -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Memory (GB)" android:textStyle="bold" android:textColor="#333333" android:layout_marginBottom="4dp"/>
+        <EditText
+            android:id="@+id/etMemory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. 128"
+            android:inputType="numberDecimal"
+            android:background="@drawable/input_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="14dp"/>
+
+        <!-- Resolution -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Resolution (px)" android:textStyle="bold" android:textColor="#333333" android:layout_marginBottom="4dp"/>
+        <EditText
+            android:id="@+id/etResolution"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. 1080"
+            android:inputType="numberDecimal"
+            android:background="@drawable/input_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="14dp"/>
+
+        <!-- Condition -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Condition" android:textStyle="bold" android:textColor="#333333" android:layout_marginBottom="8dp"/>
+
+        <RadioGroup
+            android:id="@+id/rgCondition"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="20dp">
+
+            <RadioButton android:id="@+id/rbNew"       android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="New"       android:textSize="15sp" android:layout_marginBottom="4dp"/>
+            <RadioButton android:id="@+id/rbExcellent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Excellent"  android:textSize="15sp" android:layout_marginBottom="4dp"/>
+            <RadioButton android:id="@+id/rbVeryGood"  android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Very good"  android:textSize="15sp" android:layout_marginBottom="4dp"/>
+            <RadioButton android:id="@+id/rbGood"      android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Good"       android:textSize="15sp"/>
+        </RadioGroup>
+
+        <!-- Status -->
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="13sp"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- Buttons -->
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Save to Firebase"
+            android:backgroundTint="#2980B9"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:layout_marginBottom="10dp"/>
+
+        <Button
+            android:id="@+id/btnView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="View Saved Data"
+            android:backgroundTint="#1A7A4A"
+            android:textColor="#FFFFFF"/>
+
+    </LinearLayout>
+</ScrollView>

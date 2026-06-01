@@ -1,0 +1,50 @@
+package com.sayed.smartphonepredictor;
+
+public class Smartphone {
+    private String id;
+    private double price;
+    private double displaySize;
+    private double memory;
+    private double resolution;
+    private String condition;
+    private long timestamp;
+
+    public Smartphone() {}  // required for Firebase deserialization
+
+    public Smartphone(double price, double displaySize, double memory,
+                      double resolution, String condition) {
+        this.price       = price;
+        this.displaySize = displaySize;
+        this.memory      = memory;
+        this.resolution  = resolution;
+        this.condition   = condition;
+        this.timestamp   = System.currentTimeMillis();
+    }
+
+    public String getId()          { return id; }
+    public void   setId(String id) { this.id = id; }
+
+    public double getPrice()              { return price; }
+    public void   setPrice(double v)      { price = v; }
+
+    public double getDisplaySize()          { return displaySize; }
+    public void   setDisplaySize(double v)  { displaySize = v; }
+
+    public double getMemory()           { return memory; }
+    public void   setMemory(double v)   { memory = v; }
+
+    public double getResolution()           { return resolution; }
+    public void   setResolution(double v)   { resolution = v; }
+
+    public String getCondition()            { return condition; }
+    public void   setCondition(String v)    { condition = v; }
+
+    public long  getTimestamp()             { return timestamp; }
+    public void  setTimestamp(long v)       { timestamp = v; }
+
+    @Override
+    public String toString() {
+        return "Price:$" + price + " | Display:" + displaySize + "\" | Mem:" + memory
+                + "GB | Res:" + (int) resolution + "px | " + condition;
+    }
+}
